@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Convertly — Word to PDF Converter</title>
+  <meta name="description" content="Convert Word documents to PDF instantly. Free, secure, no signup required." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── Design tokens ──────────────────────────────────────────── */
+    :root {
+      --bg:         #F8F8FB;
+      --surface:    #FFFFFF;
+      --surface2:   #F2F2F7;
+      --border:     #E4E4EF;
+      --text:       #0F0E17;
+      --text-2:     #5B5A6B;
+      --text-3:     #9896A8;
+      --accent:     #6C47FF;
+      --accent-2:   #4EA8FF;
+      --accent-g:   linear-gradient(135deg, #6C47FF 0%, #4EA8FF 100%);
+      --accent-g-s: linear-gradient(135deg, #5A39E8 0%, #3B95F0 100%);
+      --success:    #22C55E;
+      --danger:     #EF4444;
+      --warning:    #F59E0B;
+      --radius:     16px;
+      --radius-sm:  10px;
+      --shadow-sm:  0 1px 3px rgba(15,14,23,.06), 0 1px 2px rgba(15,14,23,.04);
+      --shadow:     0 4px 16px rgba(15,14,23,.08), 0 1px 4px rgba(15,14,23,.04);
+      --shadow-lg:  0 16px 48px rgba(108,71,255,.12), 0 4px 16px rgba(15,14,23,.06);
+    }
+    [data-theme="dark"] {
+      --bg:       #0D0C18;
+      --surface:  #161526;
+      --surface2: #1E1D30;
+      --border:   #2A2840;
+      --text:     #F0EFF8;
+      --text-2:   #9896B8;
+      --text-3:   #5F5D80;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
+      --shadow:    0 4px 16px rgba(0,0,0,.35);
+      --shadow-lg: 0 16px 48px rgba(108,71,255,.2), 0 4px 16px rgba(0,0,0,.3);
+    }
+
+    /* ─── Reset ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background .25s, color .25s;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+    img, svg { display: block; }
+
+    /* ─── Layout helpers ──────────────────────────────────────────── */
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .section { padding: 96px 0; }
+
+    /* ─── NAV ─────────────────────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(248,248,251,.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transition: background .25s, border-color .25s;
+    }
+    [data-theme="dark"] nav { background: rgba(13,12,24,.85); }
+    .nav-inner {
+      display: flex; align-items: center; gap: 8px;
+      height: 64px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 1.1rem; letter-spacing: -.02em;
+      flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--accent-g);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { width: 18px; height: 18px; }
+    .nav-links {
+      display: flex; align-items: center; gap: 2px;
+      margin-left: auto;
+      list-style: none;
+    }
+    .nav-links a {
+      padding: 6px 14px; border-radius: 8px;
+      font-size: .875rem; font-weight: 500; color: var(--text-2);
+      transition: color .15s, background .15s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--surface2); }
+    .theme-toggle {
+      margin-left: 12px;
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-2); transition: background .15s, color .15s;
+    }
+    .theme-toggle:hover { color: var(--accent); }
+    .hamburger {
+      display: none; width: 40px; height: 40px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      align-items: center; justify-content: center; color: var(--text);
+      margin-left: auto;
+    }
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .theme-toggle { margin-left: 8px; }
+    }
+
+    /* ─── HERO ────────────────────────────────────────────────────── */
+    #hero {
+      padding: 80px 0 64px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 500px; border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(108,71,255,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 100px;
+      background: rgba(108,71,255,.08);
+      border: 1px solid rgba(108,71,255,.2);
+      font-size: .8rem; font-weight: 600; color: var(--accent);
+      margin-bottom: 24px;
+    }
+    .hero-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.75rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.03em;
+      max-width: 760px; margin: 0 auto 20px;
+    }
+    .h1-gradient {
+      background: var(--accent-g);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: 1.1rem; color: var(--text-2);
+      max-width: 520px; margin: 0 auto 48px;
+    }
+    .hero-badges {
+      display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    .badge {
+      display: flex; align-items: center; gap: 6px;
+      font-size: .8rem; color: var(--text-2); font-weight: 500;
+    }
+    .badge svg { color: var(--success); }
+
+    /* ─── DROP ZONE ───────────────────────────────────────────────── */
+    .converter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: var(--shadow-lg);
+      max-width: 680px; margin: 0 auto;
+      transition: background .25s, border-color .25s;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(108,71,255,.04);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .drop-icon {
+      width: 64px; height: 64px; margin: 0 auto 16px;
+      background: rgba(108,71,255,.08);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drop-icon svg { width: 32px; height: 32px; color: var(--accent); }
+    .drop-title { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+    .drop-sub { font-size: .875rem; color: var(--text-2); margin-bottom: 20px; }
+    .btn-upload {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: 10px;
+      background: var(--accent-g);
+      color: #fff; font-size: .875rem; font-weight: 600;
+      transition: opacity .15s, transform .1s;
+      position: relative; z-index: 2;
+    }
+    .btn-upload:hover { opacity: .9; transform: translateY(-1px); }
+    .drop-formats { font-size: .75rem; color: var(--text-3); margin-top: 12px; }
+
+    /* File chosen state */
+    .file-preview {
+      display: none;
+      align-items: center; gap: 12px;
+      padding: 14px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 20px;
+    }
+    .file-preview.visible { display: flex; }
+    .file-icon {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+      background: rgba(108,71,255,.1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .file-icon svg { width: 20px; height: 20px; color: var(--accent); }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name {
+      font-size: .875rem; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-size { font-size: .75rem; color: var(--text-3); }
+    .btn-remove {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(239,68,68,.1); color: var(--danger);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+    }
+    .btn-remove:hover { background: rgba(239,68,68,.2); }
+
+    /* Convert button */
+    .btn-convert {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 15px 24px; border-radius: 12px;
+      background: var(--accent-g);
+      color: #fff; font-size: 1rem; font-weight: 600;
+      margin-top: 20px;
+      transition: opacity .15s, transform .1s, box-shadow .15s;
+      box-shadow: 0 4px 20px rgba(108,71,255,.35);
+    }
+    .btn-convert:hover:not(:disabled) { opacity: .92; transform: translateY(-1px); box-shadow: 0 6px 28px rgba(108,71,255,.45); }
+    .btn-convert:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* Progress */
+    .progress-wrap { margin-top: 20px; display: none; }
+    .progress-wrap.visible { display: block; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: .8rem; font-weight: 500; color: var(--text-2);
+      margin-bottom: 8px;
+    }
+    .progress-track {
+      height: 6px; border-radius: 100px;
+      background: var(--surface2);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 100px;
+      background: var(--accent-g);
+      transition: width .4s ease;
+      width: 0%;
+    }
+
+    /* Status messages */
+    .status-msg {
+      display: none; align-items: center; gap: 10px;
+      padding: 14px 16px; border-radius: var(--radius-sm);
+      font-size: .875rem; font-weight: 500; margin-top: 16px;
+    }
+    .status-msg.visible { display: flex; }
+    .status-msg.success { background: rgba(34,197,94,.1); color: #15803D; border: 1px solid rgba(34,197,94,.2); }
+    .status-msg.error   { background: rgba(239,68,68,.1);  color: #DC2626;  border: 1px solid rgba(239,68,68,.2); }
+    [data-theme="dark"] .status-msg.success { color: #4ADE80; }
+    [data-theme="dark"] .status-msg.error   { color: #F87171; }
+
+    /* Download / Reset */
+    .action-row { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-download {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 20px; border-radius: 12px;
+      background: var(--success); color: #fff;
+      font-size: .9rem; font-weight: 600;
+      transition: opacity .15s, transform .1s;
+      box-shadow: 0 4px 16px rgba(34,197,94,.3);
+    }
+    .btn-download:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-reset {
+      padding: 13px 20px; border-radius: 12px;
+      background: var(--surface2); color: var(--text-2);
+      font-size: .9rem; font-weight: 500;
+      border: 1px solid var(--border);
+      transition: background .15s, color .15s;
+    }
+    .btn-reset:hover { background: var(--border); color: var(--text); }
+    .action-row.hidden { display: none; }
+
+    /* Privacy note */
+    .privacy-note {
+      display: flex; align-items: center; gap: 6px;
+      font-size: .75rem; color: var(--text-3); margin-top: 16px;
+      justify-content: center;
+    }
+
+    /* ─── HOW IT WORKS ─────────────────────────────────────────────── */
+    .section-label {
+      font-size: .8rem; font-weight: 600; color: var(--accent);
+      letter-spacing: .05em; text-transform: uppercase; margin-bottom: 12px;
+      text-align: center;
+    }
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800; letter-spacing: -.03em;
+      text-align: center; max-width: 480px; margin: 0 auto 16px;
+    }
+    .section-sub {
+      text-align: center; color: var(--text-2);
+      max-width: 440px; margin: 0 auto 56px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    @media (max-width: 680px) { .steps-grid { grid-template-columns: 1fr; } }
+    .step-card {
+      padding: 36px 28px;
+      background: var(--surface);
+      position: relative;
+    }
+    .step-num {
+      font-size: 3rem; font-weight: 800; letter-spacing: -.04em;
+      background: var(--accent-g);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      line-height: 1; margin-bottom: 20px;
+    }
+    .step-icon-wrap {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: rgba(108,71,255,.08);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px;
+    }
+    .step-icon-wrap svg { width: 24px; height: 24px; color: var(--accent); }
+    .step-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .step-desc { font-size: .875rem; color: var(--text-2); line-height: 1.6; }
+    .step-connector {
+      position: absolute; top: 50px; right: -18px; z-index: 2;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-3);
+    }
+    @media (max-width: 680px) { .step-connector { display: none; } }
+
+    /* ─── TOOLS GRID ──────────────────────────────────────────────── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .tool-card {
+      padding: 24px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      position: relative;
+      transition: box-shadow .2s, border-color .2s, transform .2s;
+    }
+    .tool-card:hover {
+      box-shadow: var(--shadow);
+      border-color: rgba(108,71,255,.2);
+      transform: translateY(-2px);
+    }
+    .tool-card-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px;
+    }
+    .tool-card-icon svg { width: 22px; height: 22px; }
+    .tool-card-title { font-size: .9rem; font-weight: 700; margin-bottom: 4px; }
+    .tool-card-desc { font-size: .8rem; color: var(--text-2); }
+    .soon-badge {
+      position: absolute; top: 12px; right: 12px;
+      padding: 3px 8px; border-radius: 100px;
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.25);
+      font-size: .7rem; font-weight: 600; color: #B45309;
+    }
+    [data-theme="dark"] .soon-badge { color: #FBBf24; }
+
+    /* Active tool card */
+    .tool-card.active-tool {
+      border-color: rgba(108,71,255,.4);
+      background: linear-gradient(135deg, rgba(108,71,255,.04) 0%, rgba(78,168,255,.04) 100%);
+    }
+
+    /* ─── FAQ ─────────────────────────────────────────────────────── */
+    .faq-list { max-width: 680px; margin: 0 auto; }
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+    .faq-q {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px; cursor: pointer; font-weight: 600; font-size: .95rem;
+    }
+    .faq-q svg { flex-shrink: 0; color: var(--accent); transition: transform .2s; }
+    .faq-item.open .faq-q svg { transform: rotate(45deg); }
+    .faq-a {
+      display: none; padding-top: 12px;
+      font-size: .875rem; color: var(--text-2); line-height: 1.7;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* ─── CTA BANNER ──────────────────────────────────────────────── */
+    .cta-banner {
+      border-radius: 24px;
+      padding: 64px 40px;
+      text-align: center;
+      background: var(--accent-g);
+      position: relative; overflow: hidden;
+    }
+    .cta-banner::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .cta-banner h2 {
+      font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: #fff;
+      letter-spacing: -.03em; margin-bottom: 12px; position: relative;
+    }
+    .cta-banner p { color: rgba(255,255,255,.8); font-size: 1rem; margin-bottom: 32px; position: relative; }
+    .btn-cta-white {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 32px; border-radius: 12px;
+      background: #fff; color: var(--accent);
+      font-size: .95rem; font-weight: 700;
+      position: relative;
+      transition: opacity .15s, transform .1s;
+      box-shadow: 0 4px 20px rgba(0,0,0,.2);
+    }
+    .btn-cta-white:hover { opacity: .95; transform: translateY(-1px); }
+
+    /* ─── FOOTER ──────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 0 32px;
+    }
+    .footer-inner {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(3, 1fr);
+      gap: 40px;
+    }
+    @media (max-width: 720px) {
+      .footer-inner { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .footer-inner { grid-template-columns: 1fr; }
+    }
+    .footer-brand .logo { margin-bottom: 12px; }
+    .footer-brand p { font-size: .85rem; color: var(--text-2); line-height: 1.6; max-width: 220px; }
+    .footer-col-title { font-size: .8rem; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+    .footer-col a {
+      display: block; font-size: .875rem; color: var(--text-2);
+      margin-bottom: 8px; transition: color .15s;
+    }
+    .footer-col a:hover { color: var(--accent); }
+    .footer-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px;
+      margin-top: 48px; padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: .8rem; color: var(--text-3);
+    }
+
+    /* ─── Spinner ─────────────────────────────────────────────────── */
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    .spinner.visible { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Scroll animations ───────────────────────────────────────── */
+    .reveal {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .reveal.in-view { opacity: 1; transform: none; }
+
+    /* ─── bg section alternate ───────────────────────────────────── */
+    .alt-bg { background: var(--surface); }
+
+    /* Utilities */
+    .text-center { text-align: center; }
+    .mt-8 { margin-top: 32px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav>
+  <div class="container nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="9" y1="13" x2="15" y2="13"/>
+          <line x1="9" y1="17" x2="12" y2="17"/>
+        </svg>
+      </div>
+      Convertly
+    </a>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#tools">Tools</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <svg id="sunIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+      <svg id="moonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="display:none">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20" height="20">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="container">
+    <div class="hero-eyebrow"><span></span> Free · No sign-up · Instant conversion</div>
+    <h1>Convert Word to PDF<br><span class="h1-gradient">in Seconds.</span></h1>
+    <p class="hero-sub">Transform your Word documents into polished PDFs without losing a single pixel of formatting. Fast, private, and always free.</p>
+
+    <!-- Converter Card -->
+    <div class="converter-card" id="converterCard">
+      <!-- Drop zone -->
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".doc,.docx" aria-label="Upload Word document" />
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="drop-title">Drop your Word document here</p>
+        <p class="drop-sub">or click the button below to browse</p>
+        <label for="fileInput" class="btn-upload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload Word File
+        </label>
+        <p class="drop-formats">Supports .doc and .docx · Max 50 MB</p>
+      </div>
+
+      <!-- File preview -->
+      <div class="file-preview" id="filePreview">
+        <div class="file-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="file-info">
+          <div class="file-name" id="fileName">document.docx</div>
+          <div class="file-size" id="fileSize">2.4 MB</div>
+        </div>
+        <button class="btn-remove" id="btnRemove" aria-label="Remove file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Convert button -->
+      <button class="btn-convert" id="btnConvert" disabled>
+        <div class="spinner" id="spinner"></div>
+        <svg id="convertIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        <span id="btnConvertLabel">Convert to PDF</span>
+      </button>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label">
+          <span id="progressText">Uploading…</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="status-msg" id="statusMsg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" id="statusIcon">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span id="statusText"></span>
+      </div>
+
+      <!-- Download actions -->
+      <div class="action-row hidden" id="actionRow">
+        <a href="#" class="btn-download" id="btnDownload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="17" height="17">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download PDF
+        </a>
+        <button class="btn-reset" id="btnReset">Convert another</button>
+      </div>
+
+      <!-- Privacy note -->
+      <div class="privacy-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Your file is processed securely and deleted automatically after 1 hour.
+      </div>
+    </div>
+
+    <!-- Hero badges -->
+    <div class="hero-badges">
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+        No sign-up required
+      </div>
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+        100% free forever
+      </div>
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+        Formatting preserved
+      </div>
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+        Files auto-deleted
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ HOW IT WORKS ═══════════════════ -->
+<section id="how-it-works" class="section alt-bg">
+  <div class="container">
+    <p class="section-label reveal">Process</p>
+    <h2 class="section-title reveal">Three steps, zero friction</h2>
+    <p class="section-sub reveal">No software to install, no account to create. Just upload, convert, and download.</p>
+
+    <div class="steps-grid reveal">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="step-title">Upload your file</div>
+        <p class="step-desc">Drag and drop any .doc or .docx file, or click to browse. Files up to 50 MB are supported.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </div>
+        <div class="step-title">Convert to PDF</div>
+        <p class="step-desc">Our server uses LibreOffice to faithfully convert your document, preserving fonts, images, and layout.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </div>
+        <div class="step-title">Download your PDF</div>
+        <p class="step-desc">Your PDF is ready instantly. Download it and your original file is securely deleted from our servers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ TOOLS ═══════════════════ -->
+<section id="tools" class="section">
+  <div class="container">
+    <p class="section-label reveal">Tools</p>
+    <h2 class="section-title reveal">Everything you need for PDFs</h2>
+    <p class="section-sub reveal">Word to PDF is just the start. More powerful tools are on the way.</p>
+
+    <div class="tools-grid reveal">
+      <!-- Active -->
+      <div class="tool-card active-tool" onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})" style="cursor:pointer">
+        <div class="tool-card-icon" style="background:rgba(108,71,255,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#6C47FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">Word to PDF</div>
+        <div class="tool-card-desc">.doc and .docx to PDF, with full formatting preserved.</div>
+      </div>
+
+      <!-- Coming soon tools -->
+      <div class="tool-card">
+        <div class="soon-badge">Coming soon</div>
+        <div class="tool-card-icon" style="background:rgba(78,168,255,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">PDF to Word</div>
+        <div class="tool-card-desc">Convert PDF files back to editable Word documents.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="soon-badge">Coming soon</div>
+        <div class="tool-card-icon" style="background:rgba(34,197,94,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">Merge PDFs</div>
+        <div class="tool-card-desc">Combine multiple PDF files into one seamless document.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="soon-badge">Coming soon</div>
+        <div class="tool-card-icon" style="background:rgba(245,158,11,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">Compress PDF</div>
+        <div class="tool-card-desc">Reduce file size without sacrificing visual quality.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="soon-badge">Coming soon</div>
+        <div class="tool-card-icon" style="background:rgba(239,68,68,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">JPG to PDF</div>
+        <div class="tool-card-desc">Turn images into a clean, shareable PDF document.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="soon-badge">Coming soon</div>
+        <div class="tool-card-icon" style="background:rgba(168,85,247,.1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </div>
+        <div class="tool-card-title">PDF to JPG</div>
+        <div class="tool-card-desc">Extract pages from a PDF as high-quality images.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ FAQ ═══════════════════ -->
+<section id="faq" class="section alt-bg">
+  <div class="container">
+    <p class="section-label reveal">FAQ</p>
+    <h2 class="section-title reveal">Common questions</h2>
+    <p class="section-sub reveal">Everything you need to know about Convertly.</p>
+
+    <div class="faq-list reveal">
+      <div class="faq-item">
+        <div class="faq-q">
+          Is Convertly free to use?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">Yes, completely. Converting Word documents to PDF is always free on Convertly — no account, no subscription, and no hidden fees. We plan to keep the core conversion tool free forever.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">
+          Which file formats are supported?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">Convertly supports both .docx (Word 2007 and later) and .doc (older Word format) files. Files up to 50 MB in size are accepted. If you're seeing an error, check that your file is not password-protected.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">
+          Will my document's formatting be preserved?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">We use LibreOffice headless — a battle-tested open-source office suite — for conversion, which produces very faithful results for most documents. Text, tables, images, headers and footers, and page layout are preserved. Documents using very unusual custom fonts may show minor differences.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">
+          Are my documents kept private?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">Yes. Files are uploaded over an encrypted HTTPS connection, stored temporarily only for the duration of your session, and permanently deleted within 1 hour. We never read, analyze, or share your document content.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">
+          Do I need to install software?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">Not at all. Convertly runs entirely in your browser. Everything happens on our servers — no plugins, extensions, or desktop apps required.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">
+          How large a file can I convert?
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="faq-a">The current limit is 50 MB per file, which covers the vast majority of Word documents. Very large files with embedded high-resolution images may take slightly longer to process.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ CTA ═══════════════════ -->
+<section class="section">
+  <div class="container">
+    <div class="cta-banner reveal">
+      <h2>Ready to convert your first document?</h2>
+      <p>No account needed. Just drop your file and get a PDF in seconds.</p>
+      <a href="#hero" class="btn-cta-white" onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'});return false;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="17" height="17">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Convert for free
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="9" y1="13" x2="15" y2="13"/>
+              <line x1="9" y1="17" x2="12" y2="17"/>
+            </svg>
+          </div>
+          Convertly
+        </div>
+        <p>Fast, free, and private document conversion tools for everyone.</p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Product</div>
+        <a href="#hero">Word to PDF</a>
+        <a href="#tools">All Tools</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Company</div>
+        <a href="#">About Us</a>
+        <a href="#">Blog</a>
+        <a href="#">Contact Us</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Legal</div>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 Convertly. All rights reserved.</span>
+      <span>Built with ♥ for document lovers everywhere.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Theme toggle ──
+  const html = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const sunIcon = document.getElementById('sunIcon');
+  const moonIcon = document.getElementById('moonIcon');
+
+  function setTheme(dark) {
+    html.dataset.theme = dark ? 'dark' : 'light';
+    sunIcon.style.display = dark ? 'none' : 'block';
+    moonIcon.style.display = dark ? 'block' : 'none';
+    localStorage.setItem('convertly-theme', dark ? 'dark' : 'light');
+  }
+
+  const saved = localStorage.getItem('convertly-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  setTheme(saved ? saved === 'dark' : prefersDark);
+
+  themeToggle.addEventListener('click', () => {
+    setTheme(html.dataset.theme !== 'dark');
+  });
+
+  // ── FAQ ──
+  document.querySelectorAll('.faq-q').forEach(q => {
+    q.addEventListener('click', () => {
+      q.closest('.faq-item').classList.toggle('open');
+    });
+  });
+
+  // ── Scroll reveal ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in-view'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── Converter logic ──
+  const fileInput   = document.getElementById('fileInput');
+  const dropZone    = document.getElementById('dropZone');
+  const filePreview = document.getElementById('filePreview');
+  const fileName    = document.getElementById('fileName');
+  const fileSize    = document.getElementById('fileSize');
+  const btnRemove   = document.getElementById('btnRemove');
+  const btnConvert  = document.getElementById('btnConvert');
+  const btnConvertLabel = document.getElementById('btnConvertLabel');
+  const convertIcon = document.getElementById('convertIcon');
+  const spinner     = document.getElementById('spinner');
+  const progressWrap= document.getElementById('progressWrap');
+  const progressFill= document.getElementById('progressFill');
+  const progressText= document.getElementById('progressText');
+  const progressPct = document.getElementById('progressPct');
+  const statusMsg   = document.getElementById('statusMsg');
+  const statusText  = document.getElementById('statusText');
+  const statusIcon  = document.getElementById('statusIcon');
+  const actionRow   = document.getElementById('actionRow');
+  const btnDownload = document.getElementById('btnDownload');
+  const btnReset    = document.getElementById('btnReset');
+
+  let currentFile = null;
+  const MAX_SIZE  = 50 * 1024 * 1024;
+
+  function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function showFile(file) {
+    currentFile = file;
+    fileName.textContent = file.name;
+    fileSize.textContent = formatBytes(file.size);
+    filePreview.classList.add('visible');
+    btnConvert.disabled = false;
+    hideStatus();
+    actionRow.classList.add('hidden');
+  }
+
+  function clearFile() {
+    currentFile = null;
+    fileInput.value = '';
+    filePreview.classList.remove('visible');
+    btnConvert.disabled = true;
+    hideStatus();
+    setProgress(0, '');
+    progressWrap.classList.remove('visible');
+    actionRow.classList.add('hidden');
+  }
+
+  function showStatus(type, msg) {
+    statusMsg.className = `status-msg visible ${type}`;
+    statusText.textContent = msg;
+    if (type === 'success') {
+      statusIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    } else {
+      statusIcon.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+    }
+  }
+
+  function hideStatus() {
+    statusMsg.className = 'status-msg';
+  }
+
+  function setProgress(pct, label) {
+    progressFill.style.width = pct + '%';
+    progressPct.textContent  = Math.round(pct) + '%';
+    progressText.textContent = label;
+  }
+
+  function setConverting(active) {
+    btnConvert.disabled = active;
+    spinner.className   = active ? 'spinner visible' : 'spinner';
+    convertIcon.style.display = active ? 'none' : 'block';
+    btnConvertLabel.textContent = active ? 'Converting…' : 'Convert to PDF';
+  }
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+
+  function handleFile(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['doc', 'docx'].includes(ext)) {
+      showStatus('error', 'Please upload a .doc or .docx file.');
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      showStatus('error', `File too large. Maximum size is 50 MB (yours is ${formatBytes(file.size)}).`);
+      return;
+    }
+    showFile(file);
+  }
+
+  btnRemove.addEventListener('click', clearFile);
+
+  btnConvert.addEventListener('click', async () => {
+    if (!currentFile) return;
+
+    setConverting(true);
+    hideStatus();
+    actionRow.classList.add('hidden');
+    progressWrap.classList.add('visible');
+    setProgress(0, 'Preparing upload…');
+
+    const formData = new FormData();
+    formData.append('file', currentFile);
+    const originalName = currentFile.name.replace(/\.[^.]+$/, '');
+
+    try {
+      // Simulate upload progress via XHR for real progress events
+      const result = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+
+        xhr.upload.addEventListener('progress', e => {
+          if (e.lengthComputable) {
+            const pct = (e.loaded / e.total) * 60;
+            setProgress(pct, 'Uploading…');
+          }
+        });
+
+        xhr.upload.addEventListener('load', () => {
+          setProgress(65, 'Converting with LibreOffice…');
+        });
+
+        xhr.addEventListener('load', () => {
+          try { resolve(JSON.parse(xhr.responseText)); }
+          catch { reject(new Error('Invalid response from server.')); }
+        });
+
+        xhr.addEventListener('error', () => reject(new Error('Network error. Please try again.')));
+        xhr.addEventListener('timeout', () => reject(new Error('Request timed out. Please try a smaller file.')));
+
+        xhr.timeout = 180000; // 3 minutes
+        xhr.open('POST', '/convert');
+        xhr.send(formData);
+      });
+
+      setProgress(90, 'Finalizing…');
+      await new Promise(r => setTimeout(r, 300));
+      setProgress(100, 'Done!');
+
+      if (result.error) throw new Error(result.error);
+
+      const pdfSize = result.pdf_size ? ` (${formatBytes(result.pdf_size)})` : '';
+      showStatus('success', `Conversion successful! Your PDF is ready${pdfSize}.`);
+
+      btnDownload.href = `/download/${result.session_id}?name=${encodeURIComponent(originalName)}`;
+      btnDownload.setAttribute('download', originalName + '.pdf');
+      actionRow.classList.remove('hidden');
+
+    } catch (err) {
+      setProgress(0, '');
+      progressWrap.classList.remove('visible');
+      showStatus('error', err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setConverting(false);
+    }
+  });
+
+  btnReset.addEventListener('click', () => {
+    clearFile();
+    hideStatus();
+  });
+
+})();
+</script>
+</body>
+</html>
